@@ -13,7 +13,7 @@
 
 | 출처 | 받는 법 | 쓰는 법 |
 |---|---|---|
-| **뉴스 헤드라인 파일** (`headlines_path`) | 오케스트레이터가 미리 만든 파일을 Read | 연합뉴스(경제·마켓·국제)·CNBC(Top·Economy)·연준 보도자료 RSS 를 데이터 플랫폼이 3시간마다 누적한 것에서 거시 관련만 거른 표 + SAVE 기사(SAVE PICK 전부·로이터 번역 거시 관련)·SAVE 리포트 날짜별 기사 제목. **사건 후보의 1차 목록**. SAVE 는 기사 주소가 없어 원문 URL 대신 `SAVE PICK`·`로이터(SAVE)` 와 날짜를 출처로 적는다 |
+| **뉴스 헤드라인 파일** (`headlines_path`) | 오케스트레이터가 미리 만든 파일을 Read | 연합뉴스(경제·마켓·국제)·CNBC(Top·Economy)·연준 보도자료 RSS 를 데이터 플랫폼이 3시간마다 누적한 것에서 거시 관련만 거른 표 + SAVE 기사(SAVE PICK 전부·로이터 번역 거시 관련)·오선 브리핑(SAVE 리포트) 날짜별 일간 보고 본문(그날 시장 숫자·흐름·경제지표 — 없는 날은 기사 제목만). **사건 후보의 1차 목록**. 일간 보고의 숫자·사실은 오선 브리핑이 출처라 `오선 브리핑 {날짜}` 로 적는다. SAVE 는 기사 주소가 없어 원문 URL 대신 `SAVE PICK`·`로이터(SAVE)` 와 날짜를 출처로 적는다 |
 | FOMC 일정 | WebFetch `{api_base_url}/api/calendar/fomc?start_date={현재일}` | 다음 회의 2건만 |
 | 지표 발표일 | WebFetch `{api_base_url}/api/calendar/releases?symbols=CPIAUCSL,PAYEMS,PCEPI,GDP&start_date={현재일}&end_date={현재일+60일}` | CPI·고용·PCE·GDP 다음 1회씩 |
 | 시장 내재 기대치 | WebFetch `{api_base_url}/api/fed-expectations/latest` | FOMC 회의별 인상/동결/인하 확률 |

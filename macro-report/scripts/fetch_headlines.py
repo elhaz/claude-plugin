@@ -8,12 +8,15 @@ Bash 로 이 스크립트를 먼저 돌린다.
 
 데이터 플랫폼이 SAVE 앱 기사도 모으면(`/api/news/articles`·`/api/news/reports`, fdp v0.26+)
 같은 파일에 더한다 — SAVE PICK(편집자가 고른 기사)은 전부, 로이터 AI 번역은 거시 키워드로
-거르고, SAVE 리포트는 날짜별 "오늘의 소식" 기사 제목만. 없으면(옛 fdp) 건너뛴다.
+거르고, SAVE 리포트(오선 브리핑 PDF)는 날짜별로 **일간 보고** 본문을 넣는다. 일간 보고는
+NAS 루틴이 브리핑마다 쓰는 `AI 리포트/일간/{날짜} 거시경제 일간 보고.md` 로, 브리핑을
+흐름·숫자·지표로 소화한 것이다. 그날 일간 보고가 없으면 예전처럼 "오늘의 소식" 기사 제목만.
+fdp 에 리포트가 없으면(옛 fdp) 건너뛴다.
 
 연합뉴스 RSS·SAVE 기사는 개인 용도 자료다 — 이 파일은 공개 게시하지 않는다.
 
 사용:
-    fetch_headlines.py --since YYYY-MM-DD --out <데이터/날짜/뉴스헤드라인.md>
+    fetch_headlines.py --since YYYY-MM-DD --out <데이터/날짜/뉴스헤드라인.md> [--daily-dir <AI 리포트/일간>]
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -86,15 +90,46 @@ def save_report_titles(base: str, since: str) -> list[tuple[str, list[str]]]:
             text = get_json(base, f"/api/news/reports/{report_date}").get("text") or ""
         except Exception:  # noqa: BLE001
             continue
-        titles = [ln[4:].strip() for ln in text.splitlines() if ln.startswith("### ")]
+        titles = [t for t in (ln[4:].strip() for ln in text.splitlines() if ln.startswith("### "))
+                  if not NOT_NEWS.search(t)]
         out.append((report_date, titles))
     return sorted(out)
+
+
+# 브리핑의 기사 아닌 절 — 「주요 일정」 은 PDF 템플릿이 7월에 멈춰 있어 틀린 날짜다(2026-12 확인)
+NOT_NEWS = re.compile(r"주요 일정|^암호화폐 주요 소식|^개별 기업$")
+
+
+def daily_report(daily_dir: Path | None, report_date: str) -> str | None:
+    """그날 일간 보고 본문 — 앞머리·제목·안내 상자를 빼고 제목 단계를 두 칸 내린다. 없으면 None."""
+    if daily_dir is None:
+        return None
+    path = daily_dir / f"{report_date} 거시경제 일간 보고.md"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    if text.startswith("---"):
+        text = text.split("\n---", 1)[-1].split("\n", 1)[-1]
+    body, skipping = [], False
+    for ln in text.splitlines():
+        if ln.startswith("# "):
+            continue
+        if ln.startswith("> [!"):
+            skipping = True  # 「이 문서는 무엇인가」 상자
+            continue
+        if skipping and ln.startswith(">"):
+            continue
+        skipping = False
+        body.append("##" + ln if ln.startswith("#") else ln)
+    return "\n".join(body).strip() or None
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", required=True, help="이 날짜(UTC) 이후 발행분 — 보통 지난 판단일")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--daily-dir", type=Path, default=None,
+                    help="일간 보고 폴더. 기본: --out 기준 ../../../일간 (AI 리포트/분석/데이터/{날짜}/ → AI 리포트/일간)")
     ap.add_argument("--api-base", default=os.getenv("FDP_API_BASE") or "http://localhost:8000",
                     help="기본 FDP_API_BASE → localhost. 내부망 주소여야 한다 (공개 주소는 403)")
     args = ap.parse_args()
@@ -136,14 +171,24 @@ def main() -> int:
             lines.append(f"| {a['published_at'][:16]} | {a['source']} | {a.get('category') or ''} | "
                          f"{title} | {a.get('tickers') or ''} |")
     reports = save_report_titles(args.api_base, args.since)
+    daily_dir = args.daily_dir or args.out.resolve().parents[3] / "일간"
+    dailies = {d: daily_report(daily_dir if daily_dir.is_dir() else None, d) for d, _ in reports}
+    n_daily = sum(1 for v in dailies.values() if v)
     if reports:
-        lines += ["", f"## SAVE 리포트 — 날짜별 \"오늘의 소식\" 제목 ({len(reports)}부)", ""]
+        lines += [
+            "", f"## SAVE 리포트 — 오선 브리핑 {len(reports)}부 (일간 보고 {n_daily}부 · 제목만 {len(reports) - n_daily}부)", "",
+            "> 오선(SAVE 앱 운영사)이 평일마다 흩어진 기사를 골라 정리한 브리핑 PDF. 일간 보고가 있는 날은 그 본문"
+            "(브리핑을 흐름·숫자·경제지표로 다시 묶은 것, 숫자는 전날 미국장 마감 기준)을, 없는 날은 기사 제목만 둔다.",
+            "> 출처 표기는 `오선 브리핑 {날짜}`.",
+        ]
         for report_date, titles in reports:
-            lines.append(f"- **{report_date}**: " + (" · ".join(titles) if titles else "(제목 없음)"))
+            body = dailies[report_date]
+            lines += ["", f"### {report_date}" + (" 일간 보고" if body else " (제목만)"), ""]
+            lines.append(body if body else (" · ".join(titles) if titles else "(제목 없음 — 브리핑 본문 추출 실패)"))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"저장 완료: {args.out} (RSS {len(kept)}/{len(rows)}건 · SAVE {len(picks) + len(reuters)}/{len(arts)}건"
-          f" · 리포트 {len(reports)}부)")
+          f" · 리포트 {len(reports)}부, 일간 보고 {n_daily}부)")
     return 0
 
 
