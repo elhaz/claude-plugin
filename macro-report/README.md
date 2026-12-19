@@ -43,7 +43,7 @@
 
 | 스크립트 | 용도 |
 |---|---|
-| `scripts/fetch_headlines.py` | `/api/news/headlines` + SAVE `/api/news/articles`·`/api/news/reports` (내부망 전용) → 거시 키워드 필터 → `데이터/{날짜}/뉴스헤드라인.md` |
+| `scripts/fetch_headlines.py` | `/api/news/headlines` + SAVE `/api/news/articles`·`/api/news/reports` (내부망 전용) → 거시 키워드 필터 + 오선 브리핑 날짜별 일간 보고 본문(`AI 리포트/일간/`, 없으면 제목) → `데이터/{날짜}/뉴스헤드라인.md` |
 | `scripts/weekly_score.py validate <판단.md>` | 판단 파일 스키마 검증 |
 | `scripts/weekly_score.py score --data-root <데이터> --date <날짜>` | 모든 판단 파일의 만기 예측 채점 + 차트 → `채점.md` |
 
@@ -69,6 +69,7 @@
 
 ## Version History
 
+- **2.4.0** (2026-12-20): 뉴스 헤드라인 파일의 SAVE 리포트 절이 오선 브리핑의 기사 제목 대신 그날 **일간 보고** 본문(`AI 리포트/일간/{날짜} 거시경제 일간 보고.md` — 브리핑을 흐름·시장 숫자·경제지표로 다시 묶은 것)을 넣는다. 일간 보고가 없는 날은 기사 제목만(7월에 멈춘 「주요 일정」 절 제목 등 기사 아닌 절은 뺌). 폴더는 `--daily-dir`, 기본은 `--out` 기준 `AI 리포트/일간`.
 - **2.3.0** (2026-11-16): 차트 ① ETF 전망을 Mermaid 가로 막대로 바꾸고(높이를 항목 수에 맞춰 종목명이 숨지 않게), 차트 ③ 시장 점수 흐름(Mermaid 선, 40점 경계선)을 더했다. 기존 Plotly 막대는 축이 ±50 이라 막대가 거의 안 보였다. 차트 ② 주별 비중 변화는 누적 면적을 누적 막대(배경 투명, 칸마다 비중 숫자)로 바꾸고, 제목의 "최근 12주" 를 실제 주 수로 고쳤다.
 - **2.2.0** (2026-10-16): 뉴스 헤드라인 파일에 SAVE 앱 기사 추가 — fdp `/api/news/articles`(SAVE PICK 전부·로이터 번역 거시 관련)·`/api/news/reports`(날짜별 "오늘의 소식" 제목), fdp 에 없으면 건너뜀. "SAVE 쓰지 않음" 문구 철회(사용자 결정). 보고서 공개 게시를 전제하지 않고 게시 여부는 실행 루틴이 정한다.
 - **2.1.1** (2026-10-06): 공매도 잔고·일별 공매도 비율은 fdp `/api/short/{ticker}` (fdp #161) — scanner 경로 표·insider 템플릿.

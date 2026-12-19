@@ -41,7 +41,7 @@ v1(1.7.0, 2025-10 ~ 2026-09-28)은 지난 데이터 요약 → 개별 종목 추
 
 ## 뉴스 출처 (약관 확인)
 
-연합뉴스(경제·마켓·국제)·CNBC·연준 RSS 와 SAVE 앱 기사(SAVE PICK·로이터 번역·SAVE 리포트 제목)를 데이터 플랫폼이 누적 → 내부망 전용 API → `fetch_headlines.py`. 여기에 FOMC 일정, FedWatch, WebSearch. MarketWatch·Google News·FinancialJuice 는 웹에서 자동 수집하지 않는다. **기사 문장을 옮기지 않고**, 사실은 자체 문장으로, 근거는 각주 원문 링크로. 상세: [question-outlook.md](references/question-outlook.md)
+연합뉴스(경제·마켓·국제)·CNBC·연준 RSS 와 SAVE 앱 기사(SAVE PICK·로이터 번역)·오선 브리핑(SAVE 리포트 — 일간 보고가 있으면 그 본문, 없으면 기사 제목)를 데이터 플랫폼이 누적 → 내부망 전용 API → `fetch_headlines.py`. 여기에 FOMC 일정, FedWatch, WebSearch. MarketWatch·Google News·FinancialJuice 는 웹에서 자동 수집하지 않는다. **기사 문장을 옮기지 않고**, 사실은 자체 문장으로, 근거는 각주 원문 링크로. 상세: [question-outlook.md](references/question-outlook.md)
 
 ## 참고 문서
 
